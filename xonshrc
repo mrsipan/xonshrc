@@ -151,6 +151,8 @@ aliases['vr'] = "vim -c 'RangerChooser'"
 # aliases['java'] = "$HOME/opt/jdk-11.0.11+9/Contents/Home/bin/java -Djavax.net.ssl.trustStore=/Users/bsan0009/opt/jdk-11.0.11+9/Contents/Home//lib/security/cacerts -Djavax.net.ssl.trustStorePassword=changeit"
 # aliases['java'] = "/Library/Java/JavaVirtualMachines/jdk-13.0.1.jdk/Contents/Home/bin/java"
 
+aliases['vimrc'] = 'http -d https://raw.githubusercontent.com/mrsipan/vim9/main/vimrc > ~/.vimrc'
+
 $DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 aliases['dotnet'] = '/usr/local/share/dotnet/dotnet'
 aliases['grep'] = 'ggrep --color=always'
