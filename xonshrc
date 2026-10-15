@@ -230,6 +230,13 @@ def custom_keybinding(bindings, **kw):
             buf.text = 'vim'
         buf.validate_and_handle()
 
+    @bindings.add('g', 'a', filter=vi_navigation_mode)
+    def _edit_in_editor(ev) -> None:
+        '''Edit the current prompt line in default editor ($EDITOR / vim)'''
+        buf = ev.current_buffer
+        buf.tempfile_suffix = ".xsh"
+        buf.open_in_editor(validate_and_handle=False)
+
     @bindings.add('c-z', eager=True)
     def _cycle_or_resume_jobs(ev) -> None:
         '''Bring background jobs to foreground on Ctrl-Z, cycling through them if multiple.'''
