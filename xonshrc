@@ -15,7 +15,6 @@ from prompt_toolkit.filters import (
     )
 
 from prompt_toolkit.key_binding.bindings import named_commands
-import xonsh.jobs
 
 xontribs = ["abbrevs", "kitty", "prompt_vi_mode", "sh"]
 for xontrib_name in xontribs:
@@ -31,7 +30,7 @@ $XONTRIB_SH_SHELLS = ['dash', 'bash', 'sh']
 xontrib load sh
 
 $AUTO_CD = True
-$AUTO_SUGGEST = True
+$XONSH_PROMPT_AUTO_SUGGEST = True
 $CASE_SENSITIVE_COMPLETIONS = False
 $EDITOR = $VISUAL = 'vim'
 $HOME = os.path.expanduser('~')
@@ -207,18 +206,18 @@ def custom_keybinding(bindings, **kw):
             buf.insert_text(next(x for x in t if x))
 
 
-    @bindings.add('c-z', filter=vi_mode)
-    def _call_fg(ev) -> None:
-        '''Call `fg` command
-        '''
-        n_of_tasks = len(xonsh.jobs.tasks)
+    # @bindings.add('c-z', filter=vi_mode)
+    # def _call_fg(ev) -> None:
+    #     '''Call `fg` command
+    #     '''
+    #     n_of_tasks = len(xonsh.jobs.tasks)
 
-        if n_of_tasks == 1:
-            fg
-        elif n_of_tasks > 1:
-            jobs
-        else:
-            print('No jobs', end='\r')
+    #     if n_of_tasks == 1:
+    #         fg
+    #     elif n_of_tasks > 1:
+    #         jobs
+    #     else:
+    #         print('No jobs', end='\r')
 
 # Registering our own `unix-word-rubout`. Check the regex
 @named_commands.register("unix-word-rubout")
