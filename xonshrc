@@ -6,8 +6,10 @@ import string
 import sys
 from prompt_toolkit.keys import Keys
 from prompt_toolkit.application.current import get_app
+from prompt_toolkit.application.run_in_terminal import run_in_terminal
 from prompt_toolkit.filters import (
     vi_insert_mode,
+    vi_navigation_mode,
     Condition,
     EmacsInsertMode,
     ViInsertMode,
@@ -15,6 +17,11 @@ from prompt_toolkit.filters import (
     )
 
 from prompt_toolkit.key_binding.bindings import named_commands
+
+try:
+    from xonsh.procs.jobs import _clear_dead_jobs, get_tasks
+except ImportError:
+    from xonsh.jobs import _clear_dead_jobs, get_tasks
 
 xontribs = ["abbrevs", "kitty", "prompt_vi_mode", "sh"]
 for xontrib_name in xontribs:
@@ -182,6 +189,8 @@ aliases['genpw'] = lambda x: ''.join(random.sample(
     string.ascii_letters + string.punctuation + string.digits, 12
     ))
 
+_last_fg_tid = None
+
 @events.on_ptk_create
 def custom_keybinding(bindings, **kw):
 
@@ -205,19 +214,50 @@ def custom_keybinding(bindings, **kw):
             t = re.split(r"(\S+\s+|[./]+)", suggestion.text)
             buf.insert_text(next(x for x in t if x))
 
+    @bindings.add('g', 'l', filter=vi_navigation_mode)
+    def _clear_screen(ev) -> None:
+        '''Clear terminal screen in Vi navigation (normal) mode'''
+        ev.app.renderer.clear()
 
-    # @bindings.add('c-z', filter=vi_mode)
-    # def _call_fg(ev) -> None:
-    #     '''Call `fg` command
-    #     '''
-    #     n_of_tasks = len(xonsh.jobs.tasks)
+    @bindings.add('g', 'v', filter=vi_navigation_mode)
+    def _open_vim(ev) -> None:
+        '''Open vim in Vi navigation (normal) mode'''
+        buf = ev.current_buffer
+        if buf.text.strip():
+            if not buf.text.startswith('vim'):
+                buf.text = f'vim {buf.text}'
+        else:
+            buf.text = 'vim'
+        buf.validate_and_handle()
 
-    #     if n_of_tasks == 1:
-    #         fg
-    #     elif n_of_tasks > 1:
-    #         jobs
-    #     else:
-    #         print('No jobs', end='\r')
+    @bindings.add('c-z', eager=True)
+    def _cycle_or_resume_jobs(ev) -> None:
+        '''Bring background jobs to foreground on Ctrl-Z, cycling through them if multiple.'''
+        global _last_fg_tid
+        _clear_dead_jobs()
+        tasks = get_tasks()
+
+        if not tasks:
+            def fn():
+                print("No jobs in the background")
+            run_in_terminal(fn)
+            return
+
+        if len(tasks) > 1 and _last_fg_tid is not None and _last_fg_tid in tasks:
+            if tasks[0] == _last_fg_tid:
+                tasks.rotate(-1)
+
+        tid = tasks[0]
+        _last_fg_tid = tid
+
+        buf = ev.current_buffer
+        if buf.text.strip():
+            text = buf.text
+            pos = buf.cursor_position
+            $XONSH_PROMPT_NEXT_CMD = text[:pos] + "<cursor>" + text[pos:]
+
+        buf.text = f'fg {tid}'
+        buf.validate_and_handle()
 
 # Registering our own `unix-word-rubout`. Check the regex
 @named_commands.register("unix-word-rubout")
